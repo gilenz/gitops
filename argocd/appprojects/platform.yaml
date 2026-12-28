@@ -1,0 +1,24 @@
+# metadata.namespace is omitted on purpose - root-appprojects-<instance> supplies it,
+# so this one file serves every Argo CD instance.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  annotations:
+    # Projects must exist before the Applications that reference them.
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  description: Applications owned by platform
+  sourceRepos:
+    # Only this org's repositories. No OCI/Helm registry entries: this cluster
+    # has no Artifact Registry and every app is plain manifests in the GitOps repo.
+    - 'https://github.com/gilenz/*'
+  destinations:
+    - namespace: '*'
+      server: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'

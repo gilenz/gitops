@@ -1,0 +1,52 @@
+# Repo-managed argocd-cm.
+#
+# Once root-install-argocd owns this file, these keys must NOT also be set in
+# the Helm values: selfHeal would revert any helm upgrade that rewrote them,
+# and the two owners would fight every reconcile.
+#
+# Trimmed against the skill's template because this cluster has no ingress and
+# no identity provider:
+#   - no `url`: there is no external hostname, access is kubectl port-forward
+#   - no `oidc.config`: no IdP, and Dex is disabled in the Helm values
+#   - admin.enabled stays "true": with no SSO configured, setting it false
+#     locks every human out of the cluster's Argo CD permanently
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  # Allows Applications to live outside the argocd namespace.
+  application.namespaceEnabled: "true"
+
+  # The UI terminal is a remote shell into every managed workload. Keep it off.
+  exec.enabled: "false"
+
+  admin.enabled: "true"
+
+  # Watch-noise reduction. Without these the application controller reconciles
+  # churn that never affects desired state, which costs CPU that a two-node
+  # cluster does not have to spare.
+  resource.exclusions: |
+    - apiGroups: ['', discovery.k8s.io]
+      kinds: [Endpoints, EndpointSlice]
+    - apiGroups: [coordination.k8s.io]
+      kinds: [Lease]
+  resource.customizations.ignoreResourceUpdates.all: |
+    jsonPointers:
+      - /status
+  resource.customizations.ignoreResourceUpdates.apps_ReplicaSet: |
+    jqPathExpressions:
+      - '.metadata.annotations."deployment.kubernetes.io/desired-replicas"'
+      - '.metadata.annotations."deployment.kubernetes.io/max-replicas"'
+  resource.customizations.ignoreResourceUpdates.autoscaling_HorizontalPodAutoscaler: |
+    jqPathExpressions:
+      - '.metadata.annotations."autoscaling.alpha.kubernetes.io/conditions"'
+      - '.metadata.annotations."autoscaling.alpha.kubernetes.io/current-metrics"'
+  resource.customizations.ignoreResourceUpdates.argoproj.io_Application: |
+    jqPathExpressions:
+      - '.metadata.annotations."notified.notifications.argoproj.io"'
+      - '.metadata.annotations."argocd.argoproj.io/refresh"'
+      - '.operation'

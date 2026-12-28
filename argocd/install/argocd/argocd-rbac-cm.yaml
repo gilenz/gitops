@@ -1,0 +1,24 @@
+# Repo-managed argocd-rbac-cm.
+#
+# Trimmed against the skill's template: there is no identity provider, so there
+# are no groups to map and no `scopes` to read them from. The only identity is
+# the built-in admin account, which bypasses this policy entirely.
+#
+# policy.default stays role:readonly so that if SSO is added later, a newly
+# recognised user starts with no write access rather than inheriting admin.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  policy.default: role:readonly
+  policy.matchMode: glob
+  policy.csv: |
+    # Developers may sync and run resource actions, but not change an
+    # Application's definition - that is what the pull request is for.
+    p, role:developer, applications, sync, */*, allow
+    p, role:developer, applications, action/*, */*, allow
+    p, role:developer, logs, get, */*, allow
