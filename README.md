@@ -4,42 +4,46 @@ Desired state for the private `gke-dev` cluster. Argo CD watches this repository
 and makes the cluster match it. Change the cluster by changing this repository,
 not with `kubectl`.
 
-Terraform for the cluster itself is in <https://github.com/gilenz/gke>.
+Terraform for the cluster, and for the Argo CD install itself, is in
+<https://github.com/gilenz/gke>.
 
 ## Layout
 
 ```
 argocd/
-  root-appprojects-argocd.yaml   applied by hand, once
-  root-install-argocd.yaml       applied by hand, once
-  root-apps-dev.yaml             applied by hand, once
-  appprojects/                   one file per team
-  apps/dev/                      one file per application
-  install/argocd/                Argo CD's own ConfigMaps
+  appprojects/      one file per team
+  apps/dev/         one file per application
+  install/argocd/   Argo CD's own ConfigMaps
   HOWTO.md
 
-charts/                          Helm charts maintained here
+charts/             Helm charts maintained here
 ```
 
-The three `root-*` files are the only things ever applied with `kubectl`.
-Each one points Argo CD at a directory, and that directory's contents are then
-managed from Git:
+## Who owns what
+
+Nothing in this repository is applied by hand.
+
+| Owner | What |
+| --- | --- |
+| Terraform (`gilenz/gke`) | the cluster, the Argo CD Helm release, and the three root Applications that point at the directories below |
+| This repository | `argocd-cm`, `argocd-rbac-cm`, AppProjects, and every Application |
+
+The root Applications are created by the `argocd-apps` Helm release in
+`argocd.tf`. Each points at one directory here:
 
 ```
-  root-appprojects-argocd.yaml ──> argocd/appprojects/   ──> AppProjects
-  root-install-argocd.yaml     ──> argocd/install/argocd/──> argocd-cm, rbac-cm
-  root-apps-dev.yaml           ──> argocd/apps/dev/      ──> Applications
+  root-appprojects-argocd ──> argocd/appprojects/    ──> AppProjects
+  root-install-argocd     ──> argocd/install/argocd/ ──> argocd-cm, rbac-cm
+  root-apps-dev           ──> argocd/apps/dev/       ──> Applications
 ```
 
-Apply them in that order. `root-apps-dev` creates Applications whose `project:`
-must already exist, and projects come from `root-appprojects-argocd`.
-
-Push before applying. These run with `prune: true`, so one pointed at a path
-that does not exist yet deletes what it was meant to manage.
+A key set both in the Helm values and here will flip back and forth on every
+reconcile, because Argo CD's `selfHeal` and Helm each think they own it. That
+is why `values-argocd.yaml` in the Terraform repo sets almost nothing.
 
 ## Day-to-day
 
-**Add an application:** add one file to `argocd/apps/dev/`. Nothing to apply.
+**Add an application:** add one file to `argocd/apps/dev/`.
 
 **Change Argo CD's config:** edit `argocd/install/argocd/`.
 

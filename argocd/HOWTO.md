@@ -43,8 +43,15 @@ Edit `argocd/install/argocd/argocd-cm.yaml` or `argocd-rbac-cm.yaml` and merge.
 Do not edit these ConfigMaps with `kubectl`: `selfHeal` reverts the change within
 minutes.
 
-The same keys must not be set in the Helm values. If a `helm upgrade` writes a key
-this repository also owns, the two fight on every reconcile.
+The same keys must not be set in the Helm values. The Helm release lives in
+`gilenz/gke` (`argocd.tf` plus `values-argocd.yaml`); if it writes a key this
+repository also owns, the two fight on every reconcile.
+
+## Change the root Applications
+
+They are not in this repository. They are rendered by the `argocd-apps` Helm
+release in `gilenz/gke`, file `argocd.tf`. Changing which directory one watches
+is a Terraform change, not a commit here.
 
 ## Add a team
 
