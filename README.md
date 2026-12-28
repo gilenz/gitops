@@ -30,9 +30,6 @@ whole model:
                       │                       │                       │
                       ▼                       ▼                       ▼
                  AppProjects          argocd-cm, rbac-cm        Applications
-                                                                       │
-                                                                       ▼
-                                                              manifests/demo/
 ```
 
 ## Day-to-day
