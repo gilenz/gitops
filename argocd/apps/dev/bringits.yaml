@@ -1,0 +1,55 @@
+# Flask demo service from gilenz/bringits, deployed as two versions.
+#
+# The chart is consumed straight from the application's own repository rather
+# than copied here, so the templates have a single owner. Only the values that
+# differ from the chart's defaults live below.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bringits-dev
+spec:
+  revisionHistoryLimit: 5
+  project: platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bringits
+  source:
+    repoURL: https://github.com/gilenz/bringits.git
+    path: charts/app
+    # bringits' default branch is master, not main.
+    targetRevision: master
+    helm:
+      releaseName: bringits
+      values: |
+        # The chart defaults to image "app:dev" with pullPolicy IfNotPresent,
+        # which only works on kind where the image is side-loaded onto the
+        # node. On GKE the image must come from a registry the nodes can
+        # reach; the node service account holds roles/artifactregistry.reader,
+        # so no imagePullSecret is needed.
+        image:
+          repository: us-central1-docker.pkg.dev/project-7d286b4d-11d2-4f2b-878/apps/bringits
+          tag: v1
+
+        # No Istio on this cluster, so the VirtualService, DestinationRule and
+        # PeerAuthentication would fail to apply - their CRDs are not
+        # registered. Consequence: the 90/10 traffic split is lost and the
+        # Service load balances evenly across both versions.
+        istio:
+          enabled: false
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - validate=true
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 2
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m0s
