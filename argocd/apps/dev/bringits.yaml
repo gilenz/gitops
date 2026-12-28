@@ -7,6 +7,12 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: bringits-dev
+  # Without this, deleting the Application - including when root-apps-dev
+  # prunes it because the file was removed from Git - leaves every Deployment,
+  # Service and pod it created running and billing, with nothing managing
+  # them. The finalizer makes deletion cascade to the resources.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
 spec:
   revisionHistoryLimit: 5
   project: platform

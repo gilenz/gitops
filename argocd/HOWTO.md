@@ -11,6 +11,32 @@ Every Application must set `syncPolicy.automated.allowEmpty: false`. Without it,
 source that renders to nothing combined with `prune: true` deletes everything the
 Application owns.
 
+Every Application must also carry:
+
+```yaml
+metadata:
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+```
+
+Deleting an Application does **not** delete what it deployed. Without the
+finalizer, removing the file from `argocd/apps/dev/` makes `root-apps-dev`
+prune the Application while its Deployments, Services and pods keep running
+with nothing managing them. They do not show up in the Argo CD UI afterwards,
+because the Application that owned them is gone.
+
+## Remove an application
+
+Delete its file from `argocd/apps/dev/` and merge. Then confirm the workloads
+actually went:
+
+```bash
+kubectl get all -n <its namespace>
+```
+
+The namespace itself is left behind. `CreateNamespace=true` creates one but
+nothing owns it, so delete it by hand if it is now empty.
+
 ## Change Argo CD's own configuration
 
 Edit `argocd/install/argocd/argocd-cm.yaml` or `argocd-rbac-cm.yaml` and merge.
